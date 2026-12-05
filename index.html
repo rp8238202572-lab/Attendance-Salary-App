@@ -257,7 +257,7 @@ const s=settings();
 return monthbar()+`<div class="card"><h3 style="margin:4px 0 12px">⚙️ Salary Profile</h3>
 <div class="money"><span>Active Profile</span><select id="profileSelect" style="width:180px" onchange="switchProfile(this.value)">${profiles.map(p=>`<option value="${p.id}" ${p.id===activeProfile?"selected":""}>${p.name}</option>`).join("")}</select></div>
 <div class="money"><span>Profile Name</span><input id="pName" value="${s.name}" style="width:180px"></div>
-<div class="money"><span>Daily Salary <small style="display:block;color:#6b7280">₹524.50 from October 2026; previous months keep their old rate</small></span><input id="sRate" type="number" min="0.01" step="0.01" value="${s.rate}" style="width:140px" onchange="saveSettings()"></div>
+<div class="money"><span>Daily Salary <small style="display:block;color:#6b7280">₹524.50 default from October 2026; September 2026 keeps its saved old rate. Tap Save Profile after editing</small></span><input id="sRate" type="number" min="0.01" step="0.01" value="${s.rate}" style="width:140px"></div>
 <div class="money"><span>Normal OT / Hour</span><input id="sOt" type="number" step=".5" value="${s.otRate}" style="width:140px"></div>
 <div class="money"><span>PF % <small style="display:block;color:#6b7280">Fixed 12%; wage ₹524.50 per working day</small></span><input id="sPf" type="number" value="12" style="width:140px" readonly></div>
 <div class="money"><span>ESIC %</span><input id="sEsic" type="number" step=".01" value="${Number(s.esic)*100}" style="width:140px"></div>
@@ -363,29 +363,28 @@ function saveSettings(){
 const s=settings();
 const rateInput=document.getElementById("sRate");
 const otInput=document.getElementById("sOt");
-const pfInput=document.getElementById("sPf");
 const esicInput=document.getElementById("sEsic");
 const newRate=Number(rateInput.value);
 const newOt=Number(otInput.value);
-const newPf=Number(pfInput.value);
 const newEsic=Number(esicInput.value);
 if(!Number.isFinite(newRate)||newRate<=0){
   alert("Daily Salary ₹0 se zyada enter karo.");
   rateInput.focus();
   return;
 }
-if(!Number.isFinite(newOt)||newOt<0||!Number.isFinite(newPf)||newPf<0||!Number.isFinite(newEsic)||newEsic<0){
-  alert("OT, PF aur ESIC ke valid numbers enter karo.");
+if(!Number.isFinite(newOt)||newOt<0||!Number.isFinite(newEsic)||newEsic<0){
+  alert("OT aur ESIC ke valid numbers enter karo.");
   return;
 }
 s.name=(document.getElementById("pName").value||"My Profile").trim()||"My Profile";
 s.rate=newRate;
 s.otRate=newOt;
-s.pf=0.12;
+s.pf=0.12; // PF base is fixed separately at ₹524.50 per eligible day.
 s.esic=newEsic/100;
 saveProfiles();
 render();
 }
+
 function switchProfile(id){
 activeProfile=id;appStorage.setItem("attendance_salary_active_profile",id);render();
 }
