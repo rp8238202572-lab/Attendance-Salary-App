@@ -101,7 +101,14 @@ function saveProfiles(){appStorage.setItem("attendance_salary_profiles",JSON.str
 // Migrate only profiles still using the previous default salary; keep custom rates unchanged.
 let defaultRateMigrated=false; profiles.forEach(p=>{if(Number(p.rate)===512.5){p.previousRate=512.5;p.rate=524.5;defaultRateMigrated=true;}else if(Number(p.rate)===524.5 && !(Number(p.previousRate)>0)){p.previousRate=512.5;defaultRateMigrated=true;}}); if(defaultRateMigrated) saveProfiles();
 
-function rate(){const s=settings();const oldRate=Number(s.previousRate);if(mi===0&&oldRate>0)return oldRate;return Number(s.rate)||524.5;}
+function profileRateForMonth(profile,monthIndex){
+  const history=profile.rateByMonth||{};
+  if(Object.prototype.hasOwnProperty.call(history,String(monthIndex))) return Number(history[String(monthIndex)])||Number(profile.rate)||524.5;
+  const oldRate=Number(profile.previousRate);
+  if(monthIndex===0&&oldRate>0) return oldRate;
+  return Number(profile.rate)||524.5;
+}
+function rate(){return profileRateForMonth(settings(),mi);}
 const otRate=()=>Number(settings().otRate)||35;
 function otPayForDay(d){
   const h=parseFloat(get(d).ot)||0;
@@ -367,24 +374,25 @@ const esicInput=document.getElementById("sEsic");
 const newRate=Number(rateInput.value);
 const newOt=Number(otInput.value);
 const newEsic=Number(esicInput.value);
-if(!Number.isFinite(newRate)||newRate<=0){
-  alert("Daily Salary ₹0 se zyada enter karo.");
-  rateInput.focus();
-  return;
+if(!Number.isFinite(newRate)||newRate<=0){alert("Daily Salary ₹0 se zyada enter karo.");rateInput.focus();return;}
+if(!Number.isFinite(newOt)||newOt<0||!Number.isFinite(newEsic)||newEsic<0){alert("OT aur ESIC ke valid numbers enter karo.");return;}
+// Snapshot existing monthly rates so previous months never change retroactively.
+s.rateByMonth=s.rateByMonth||{};
+for(let i=0;i<months.length;i++){
+  if(!Object.prototype.hasOwnProperty.call(s.rateByMonth,String(i))){
+    s.rateByMonth[String(i)]=profileRateForMonth(s,i);
+  }
 }
-if(!Number.isFinite(newOt)||newOt<0||!Number.isFinite(newEsic)||newEsic<0){
-  alert("OT aur ESIC ke valid numbers enter karo.");
-  return;
-}
+for(let i=mi;i<months.length;i++) s.rateByMonth[String(i)]=newRate;
 s.name=(document.getElementById("pName").value||"My Profile").trim()||"My Profile";
 s.rate=newRate;
 s.otRate=newOt;
-s.pf=0.12; // PF base is fixed separately at ₹524.50 per eligible day.
+s.pf=0.12;
 s.esic=newEsic/100;
 saveProfiles();
 render();
+alert("Daily Salary successfully updated to ₹"+newRate.toFixed(2)+". This month and future months updated; previous months preserved.");
 }
-
 function switchProfile(id){
 activeProfile=id;appStorage.setItem("attendance_salary_active_profile",id);render();
 }
